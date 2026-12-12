@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Control</title>
+<style>
+:root{--teal:#4e79a7;--td:#3a6089;--navy:#333;--ln:#d9d9d9;--ink:#333;--mut:#6f6f6f;--pane:#f6f6f6;--org:#f28e2b;--red:#e15759;--grn:#59a14f}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:13px/1.45 "Segoe UI","Helvetica Neue",Arial,sans-serif;padding-bottom:46px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:8px 16px;border-bottom:1px solid var(--ln)}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font-size:20px;font-weight:600;margin:0}
+.sub{color:var(--mut);font-size:12px}
+.meta{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
+.meta div{display:flex;flex-direction:column;font-size:11px;color:var(--mut)}
+.meta b{font-size:13px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 10px;border-radius:3px;font-size:12px;font-weight:700;width:max-content;color:#fff}
+.p-Live{background:var(--grn)}.p-Stale{background:var(--org)}.p-Offline{background:var(--red)}.p-Demo{background:#8c8c8c}
+.wb{padding:10px 16px 0}
+.ban{padding:7px 12px;border:1px solid #f1d08a;background:#fff8e6;margin-bottom:8px;font-size:12px}
+.ban.err{background:#fdecec;border-color:#efb1b2}
+.layout{display:grid;grid-template-columns:270px 1fr;align-items:start}
+aside{background:var(--pane);border-right:1px solid var(--ln);min-height:calc(100vh - 110px);padding:12px}
+.pane{margin-bottom:14px}
+.pane h2,.pane summary{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 6px}
+.pane summary{cursor:pointer}
+#cats button{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:8px;width:100%;text-align:start;background:#fff;border:1px solid var(--ln);border-bottom-width:0;border-radius:0;padding:5px 8px;cursor:pointer;font:inherit;color:var(--ink)}
+#cats button:last-child{border-bottom-width:1px}
+#cats button u{position:absolute;inset-block:0;inset-inline-start:0;background:#dbe6f1;text-decoration:none}
+#cats button span,#cats button i{position:relative}
+#cats button i{font-style:normal;color:var(--mut)}
+#cats button.on{border-color:var(--teal);box-shadow:inset 3px 0 0 var(--teal);font-weight:700}
+#filters{display:flex;flex-direction:column;gap:8px}
+#filters label{background:#fff;border:1px solid var(--ln);padding:6px 8px;font-size:11px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+#filters select,#filters button{width:100%}
+main{padding:12px 16px 24px;min-width:0}
+input,select,textarea,button{font:inherit;color:var(--ink);background:#fff;border:1px solid #bdbdbd;border-radius:2px;padding:5px 8px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.pri{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;background:#fff;border:1px solid var(--ln);padding:10px 12px;margin-bottom:12px}
+.search{flex:1 1 280px;max-width:520px;padding:7px 10px}
+.qf{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px}
+.qr{display:flex;gap:6px}.qr input{width:90px}
+.qr input[aria-invalid="true"]{border-color:var(--red)}
+.card{background:#fff;border:1px solid var(--ln);padding:10px 12px;margin-bottom:12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end}
+.filters label{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{border:1px solid var(--ln);padding:8px 12px}
+.kpi span{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.kpi b{font-size:28px;font-weight:300;color:var(--teal);font-variant-numeric:tabular-nums}
+.kpi b.red{color:var(--red)}
+.count{font-size:12px;color:var(--mut);margin:0 0 6px}
+.tw{overflow-x:auto;border:1px solid var(--ln)}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th,td{padding:7px 10px;border-bottom:1px solid #ececec;text-align:start;vertical-align:top}
+th{font-size:12px;color:#444;background:#fff;border-bottom:2px solid #9a9a9a;white-space:nowrap}
+th button{all:unset;cursor:pointer;font-weight:700}
+th button:focus-visible{outline:2px solid var(--teal)}
+tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:#f2f6fa}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+td.bar{position:relative}
+td.bar i{position:absolute;inset-block:4px;inset-inline-start:0;background:#cfdceb}
+td.bar span{position:relative}
+tr:last-child td{border-bottom:0}
+.lk{all:unset;cursor:pointer;font-weight:700;color:var(--td)}
+.lk:focus-visible{outline:2px solid var(--teal)}
+.ids{font-size:12px;color:var(--mut);direction:ltr;unicode-bidi:plaintext}
+.b{display:inline-block;padding:0 8px;border-radius:3px;font-size:12px;font-weight:700;color:#fff}
+.b-Yes{background:var(--grn)}.b-No{background:#8c8c8c}.b-Unknown{background:var(--org)}
+.u{color:#b3631a;font-style:italic}
+.sm{font-size:11px;color:var(--mut)}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.tabs{position:fixed;inset:auto 0 0 0;display:flex;background:#ececec;border-top:1px solid #bdbdbd;padding:0 8px;z-index:5}
+.tabs button{background:transparent;border:0;border-top:3px solid transparent;border-radius:0;padding:9px 18px;font-weight:600;color:#555}
+.tabs button.on{background:#fff;color:var(--ink);border-top-color:var(--teal)}
+dialog{border:0;padding:0;color:var(--ink);background:#fff}
+dialog::backdrop{background:rgba(40,40,40,.45)}
+#drawer{margin:0 0 0 auto;height:100vh;max-height:none;width:min(500px,100vw);box-shadow:-8px 0 24px rgba(0,0,0,.25)}
+#wd{border-radius:4px;width:min(440px,calc(100vw - 24px));margin:auto}
+.dp{padding:16px}
+.dh{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.dh h2{margin:0;font-size:18px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0}
+.kv dt{color:var(--mut);font-size:12px}.kv dd{margin:0}
+.sg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.st{border:1px solid var(--ln);padding:7px 10px;display:flex;flex-direction:column}
+.st span{font-size:11px;color:var(--mut)}.st b{font-size:18px;font-weight:600}
+.st.hi{background:#e8eff7;border-color:var(--teal)}
+.note{font-size:12px;color:var(--mut)}
+h3{font-size:14px;margin:18px 0 6px}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:10px;font-size:12px;color:var(--mut)}
+.fld input,.fld select,.fld textarea{width:100%;color:var(--ink);font-size:14px}
+.row2{display:flex;gap:12px;align-items:end;margin-bottom:10px}.row2>*{flex:1}
+.bal{font-size:20px;font-weight:600;color:var(--ink)}
+.err{color:#b3261e;font-size:13px;min-height:20px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media(max-width:820px){
+ .layout{grid-template-columns:1fr}
+ aside{min-height:0;border-right:0;border-bottom:1px solid var(--ln);padding:8px}
+ .pane h2{display:none}
+ #cats{display:flex;gap:6px;overflow-x:auto}
+ #cats button{flex:none;width:auto;white-space:nowrap;border:1px solid var(--ln);border-radius:999px;padding:5px 12px;gap:6px}
+ #cats button u{display:none}
+ #cats button.on{background:#dbe6f1;box-shadow:none}
+ #filters{flex-direction:row;flex-wrap:wrap}
+ #filters label{flex:1 1 140px}#filters button{width:auto}
+ .meta{margin-inline-start:0}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>Stock Control</h1><span class="sub">Internal Category inventory</span></div>
+  <div class="meta">
+    <div>Cairo time<b id="clock">–</b></div>
+    <div>Last successful sync<b id="last">Never</b></div>
+    <div>Status<span id="status" class="pill p-Demo" aria-live="polite">Demo</span></div>
+    <button id="refresh">Refresh now</button>
+  </div>
+</header>
+<div class="wb" id="banners"></div>
+<div class="layout">
+  <aside>
+    <section class="pane"><h2>Internal Category</h2><div id="cats" aria-label="Internal Category"></div></section>
+    <details class="pane" id="fp" open><summary>Filters</summary><div id="filters"></div></details>
+  </aside>
+  <main>
+    <section id="vInv">
+      <div class="tools">
+        <input id="q" class="search" type="search" inputmode="text" autocomplete="off" placeholder="Search by Arabic or English name, product ID, or barcode">
+        <label class="qf">Stock quantity (Available Stock)
+          <span class="qr"><select id="qop" aria-label="Quantity match"><option value="eq">equals</option><option value="le">at most</option><option value="ge">at least</option></select><input id="qn" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 4"></span>
+        </label>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <p class="count" id="count"></p>
+      <div class="tw"><table><thead id="thead"></thead><tbody id="rows"></tbody></table><div id="empty" class="empty" hidden></div></div>
+    </section>
+    <section id="vAct" hidden>
+      <div class="card filters">
+        <label>Item<select id="aItem"></select></label>
+        <label>Category<select id="aCat"></select></label>
+        <button id="reset">Reset demo ledger</button>
+      </div>
+      <p class="count" id="aCount"></p>
+      <div class="tw"><table><thead><tr><th>Time (Cairo)</th><th>Item</th><th>Internal Category</th><th class="n">Quantity</th><th>Reason</th><th class="n">Balance after</th></tr></thead><tbody id="aRows"></tbody></table><div id="aEmpty" class="empty" hidden></div></div>
+    </section>
+  </main>
+</div>
+<nav class="tabs"><button data-v="inv" class="on">Inventory</button><button data-v="act">All Stock Activity</button></nav>
+
+<dialog id="drawer" aria-label="Item details"></dialog>
+
+<dialog id="wd" aria-labelledby="wTitle">
+  <form id="wf" class="dp" novalidate>
+    <h2 id="wTitle" style="margin:0 0 2px;font-size:18px">Record Withdrawal</h2>
+    <div id="wName" dir="auto" style="font-weight:700"></div>
+    <p class="note">Demo only. No changes to Breadfast inventory.</p>
+    <div class="row2">
+      <label class="fld" style="margin:0">Quantity<input id="wq" type="text" inputmode="numeric" autocomplete="off"></label>
+      <div class="fld" style="margin:0">Available balance<span class="bal" id="wAv">–</span></div>
+    </div>
+    <div class="fld">Balance after withdrawal<span class="bal" id="wAfter">–</span></div>
+    <label class="fld">Reason (required)<select id="wr"><option value="">Select a reason</option><option>Damaged</option><option>Expired</option><option>Internal use</option><option>Sample</option><option>Stock correction</option><option>Other</option></select></label>
+    <label class="fld">Note (optional)<textarea id="wn" rows="2" maxlength="300"></textarea></label>
+    <div class="err" id="we" aria-live="polite"></div>
+    <div class="acts"><button type="button" id="wc">Cancel</button><button type="submit" class="pri" id="wok" disabled>Confirm withdrawal</button></div>
+  </form>
+</dialog>
+
+<script>
+/* Keep SOURCE "demo" until a company-approved, read-only source is connected. Live mode calls the backend
+   function getInventorySnapshot(); credentials stay server-side. Nothing is ever written back to Breadfast. */
+var CONFIG={SOURCE:"demo",REFRESH_SEC:60};
+var KEY="stockctl.ledger.v1";
+var $=function(i){return document.getElementById(i)};
+var S={items:new Map(),ledger:[],store:true,last:null,lastTry:0,fails:0,err:null,busy:false,minSec:0,applied:{},q:"",sort:{k:"name",d:1},view:"inv",sel:null,aItem:"",aCat:"",rc:0,qop:"eq",qn:null};
+var FILTERS=[
+ {k:"cat",t:"Category"},{k:"sub",t:"Sub-Category"},{k:"ic",t:"Internal Category"},{k:"status",t:"Status"},
+ {k:"type",t:"Type"},{k:"exp",t:"Product Expiry"},
+ {k:"onApp",t:"On App",fixed:["Yes","No"]},{k:"frozen",t:"Freeze",fixed:["Yes","No"]},{k:"wrong",t:"Wrong Batch",fixed:["Yes","No"]}
+];
+var COLS=[{k:"name",t:"Name"},{k:"onApp",t:"On App"},{k:"av",t:"Available Stock",n:1},{k:"res",t:"Reserved",n:1},{k:"fp",t:"FP Stock",n:1},{k:"ns",t:"Not Sellable",n:1},{k:"mis",t:"Missing",n:1},{k:"tl",t:"Total Liability",n:1}];
+
+/* ---------- helpers ---------- */
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fold(s){return String(s||"").toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").trim()}
+function nz(v){return v===undefined||v===null||v===""||isNaN(+v)?null:+v}
+function tri(v){if(v===undefined||v===null)return null;if(v===true||v===1||v==="1"||v==="true")return"Yes";if(v===false||v===0||v==="0"||v==="false")return"No";return null}
+function num(v){return v==null?'<span class="u">Unknown</span>':v.toLocaleString("en-US")}
+function interval(){return (S.minSec||CONFIG.REFRESH_SEC)*1000}
+var cairo=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+
+/* ---------- demo ledger storage ---------- */
+try{var raw=localStorage.getItem(KEY);S.ledger=raw?JSON.parse(raw):[];if(!Array.isArray(S.ledger))S.ledger=[]}catch(e){S.ledger=[];S.store=false}
+function saveLedger(){try{localStorage.setItem(KEY,JSON.stringify(S.ledger));S.store=true}catch(e){S.store=false}}
+
+/* ---------- source mapping (unknown stays null, never 0 or No) ---------- */
+function norm(p){
+  var s=p.stock||{},n=p.name||{};
+  var wb=p.wrongBatch!==undefined?p.wrongBatch:s.hasOOVBatches;
+  var exp=(s.expiredCount==null&&s.nearExpiryCount==null)?null:(s.expiredCount>0?"Expired":(s.nearExpiryCount>0?"Near expiry":"No expiry issues"));
+  return{id:String(p.id),ar:(n.ar||"").trim(),en:(n.en||"").trim(),bc:(p.barcodes&&p.barcodes[0]!=null)?String(p.barcodes[0]):null,
+    type:p.productType||null,onApp:tri(p.active),frozen:tri(p.frozen),wrong:tri(wb),exp:exp,
+    cat:p.category||null,sub:p.subCategory||null,ic:p.internalCategory==null?null:String(p.internalCategory),
+    av:nz(s.onApp),res:nz(s.reserved),fp:nz(s.fpStock),ns:nz(s.notSellable),mis:nz(s.missing),tl:nz(s.totalLiability)};
+}
+function D(id,ar,en,bc,type,active,frozen,ic,cat,sub,stock){return{id:id,name:{ar:ar,en:en},barcodes:[bc],productType:type,active:active,frozen:frozen,internalCategory:ic,category:cat,subCategory:sub,stock:stock}}
+var DEMO=[
+ D("23958367","آكس بريميوم مزيل عرق أكوا برغموت (150 مل)","Axe Premium Body Spray Aqua Bergamot (150ml)","6221155201591","single",1,0,3024,"Personal Care","Deodorants",{onApp:4,reserved:0,fpStock:4,missing:0,notSellable:0,totalLiability:4,expiredCount:0,nearExpiryCount:0,hasOOVBatches:false}),
+ D("3064714","كانتو كريم اصلاح و عناية للشعر (453 جم)","Cantu Argan Oil Leave-In Repair Cream (453g)","817513015175","single",0,0,3024,"Personal Care","Hair Care",{onApp:0,reserved:0,fpStock:0,missing:0,notSellable:0,totalLiability:0,expiredCount:0,nearExpiryCount:0,hasOOVBatches:false}),
+ D("26051831","شيبسي كاتل كريمة حامضة (42-46 جم)","Chipsy Kettle Sour Cream & Chives (42-46g)","6221333003795","single",1,0,981,"Snacks","Chips",{onApp:12,reserved:2,fpStock:12,missing:0,notSellable:0,totalLiability:14,expiredCount:0,nearExpiryCount:5,hasOOVBatches:false}),
+ D("14146869","ايت اند تريت بيتزا مارجريتا مجمدة (28 سم)","Eat N' Treat Margherita Pizza Frozen (28cm)","0624010375734","single",1,0,2609,"Frozen","Pizza",{onApp:2,reserved:1,fpStock:2,missing:1,notSellable:1,totalLiability:4,expiredCount:1,nearExpiryCount:0,hasOOVBatches:false}),
+ D("61148973","أمريكانو مثلج (ديسبنسر 2 لتر)","Iced Americano Dispenser (2L)","6221295056273","single",0,1,773,"Beverages","Ready to Drink",{onApp:0,reserved:0,fpStock:0,missing:0,notSellable:0,totalLiability:0,expiredCount:0,nearExpiryCount:0,hasOOVBatches:false}),
+ D("15069612","فينيش كوانتوم اقراص غسيل الاطباق (30 قرص)","Finish Quantum Dishwasher Tabs (30 tabs)","6222048702430","single",1,0,2288,"Household","Dishwashing",{onApp:25,reserved:4,fpStock:25,missing:0,notSellable:2,totalLiability:27,expiredCount:0,nearExpiryCount:0,hasOOVBatches:false}),
+ D("59714622","بروتين مصل اللبن (1 كجم)","BFC Whey Protein (1kg)","0006221295055320","single",null,1,2899,"Health","Supplements",{onApp:0}),
+ D("2792258","إيفا زيت للشعر بالصبار (100 مل)","Eva Aloe Vera Hair Oil (100ml)","6223004370823","single",1,0,3024,"Personal Care","Hair Care",{onApp:40,reserved:3,fpStock:40,missing:0,notSellable:0,totalLiability:40,expiredCount:0,nearExpiryCount:0,hasOOVBatches:true}),
+ D("5064394","","Garnier Color Naturals Deep Ash Blonde 7.11","3610340394386","single",null,null,1551,"Personal Care","Hair Color",{onApp:12,reserved:0,fpStock:12,missing:0,notSellable:0,totalLiability:12}),
+ D("61210131","جهينة زبادو بالخوخ (220 مل) 3 عبوات","Juhayna Zabado Peach (220ml) Pack of 3","0","bundle",1,0,925,"Dairy","Yogurt",{onApp:18,reserved:6,fpStock:18,missing:0,notSellable:0,totalLiability:24,expiredCount:0,nearExpiryCount:3,hasOOVBatches:false})
+];
+
+/* ---------- sync ---------- */
+function applySnapshot(snap){
+  var list=(snap.items||[]).filter(Boolean),gone=new Set((snap.removedIds||[]).map(String));
+  if(snap.complete===true){
+    if(!list.length&&S.items.size)throw new Error("Empty snapshot ignored.");
+    S.items=new Map(); /* absent from a confirmed complete snapshot = removed */
+  }
+  list.forEach(function(p){if(p.removed===true||p.deleted===true){gone.add(String(p.id));return}S.items.set(String(p.id),norm(p))});
+  gone.forEach(function(id){S.items.delete(id)}); /* partial snapshots never remove by absence */
+  if(snap.minRefreshSec)S.minSec=Math.max(15,+snap.minRefreshSec);
+}
+function fetchLive(){return new Promise(function(ok,bad){
+  if(!(window.google&&google.script&&google.script.run))return bad(new Error("Backend is not available."));
+  google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){bad(new Error((e&&e.message)||"Request failed."))}).getInventorySnapshot();})}
+function sync(){
+  if(S.busy||CONFIG.SOURCE!=="live")return;
+  S.busy=true;S.lastTry=Date.now();
+  fetchLive().then(function(s){applySnapshot(s);S.last=new Date();S.fails=0;S.err=null})
+   .catch(function(e){S.fails++;S.err=e.message})
+   .then(function(){S.busy=false;renderAll()});
+}
+function status(){
+  if(CONFIG.SOURCE!=="live")return"Demo";
+  if(!navigator.onLine||S.fails>=3)return"Offline";
+  if(S.fails>0||!S.last||Date.now()-S.last>2*interval())return"Stale";
+  return"Live";
+}
+
+/* ---------- rows = official data + demo withdrawals (official stock is never modified) ---------- */
+function rows(){
+  var wd={};S.ledger.forEach(function(e){wd[e.id]=(wd[e.id]||0)+e.qty});
+  return Array.from(S.items.values()).map(function(p){
+    var w=wd[p.id]||0,a=p.av==null?null:Math.max(0,p.av-w);
+    return Object.assign({},p,{wd:w,avOff:p.av,av:a,status:a==null?null:(a>0?"In stock":"Out of stock")});
+  });
+}
+function rowById(id){var a=rows();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null}
+function match(p){
+  for(var i=0;i<FILTERS.length;i++){var a=S.applied[FILTERS[i].k];if(a){var v=p[FILTERS[i].k];if((v==null?"Unknown":v)!==a)return false}}
+  if(S.qn!=null){if(p.av==null)return false;if(S.qop==="eq"?p.av!==S.qn:(S.qop==="le"?p.av>S.qn:p.av<S.qn))return false}
+  var raw=S.q.trim();
+  if(raw){var f=fold(raw);if(!(fold(p.ar+" "+p.en).indexOf(f)>-1||p.id.indexOf(raw)>-1||(p.bc!=null&&p.bc.indexOf(raw)>-1)))return false}
+  return true;
+}
+function sk(p,k){return k==="name"?(fold(p.ar||p.en)||null):p[k]}
+function cmp(a,b){
+  var k=S.sort.k,x=sk(a,k),y=sk(b,k);
+  if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+  return (typeof x==="number"?x-y:String(x).localeCompare(String(y),"en"))*S.sort.d;
+}
+
+/* ---------- rendering ---------- */
+function buildFilters(){
+  $("filters").innerHTML=FILTERS.map(function(f){return'<label>'+f.t+'<select id="f_'+f.k+'"><option value="">All</option></select></label>'}).join("")+
+   '<button class="pri" id="apply">Apply Filters</button><button id="clear">Clear Filters</button>';
+  $("apply").onclick=function(){FILTERS.forEach(function(f){S.applied[f.k]=$("f_"+f.k).value});renderData()};
+  $("clear").onclick=function(){FILTERS.forEach(function(f){$("f_"+f.k).value=""});S.applied={};S.q="";$("q").value="";S.qn=null;S.qop="eq";$("qn").value="";$("qop").value="eq";$("qn").removeAttribute("aria-invalid");renderData()};
+}
+function fillOptions(all){
+  FILTERS.forEach(function(f){
+    var sel=$("f_"+f.k),cur=sel.value,v;
+    if(f.fixed)v=f.fixed.slice();
+    else{var set={},unk=false;all.forEach(function(p){var x=p[f.k];if(x==null)unk=true;else set[x]=1});
+      v=Object.keys(set).sort(function(a,b){return a.localeCompare(b,"en",{numeric:true})});if(unk)v.push("Unknown")}
+    if(cur&&v.indexOf(cur)<0)v.push(cur);
+    sel.innerHTML='<option value="">All</option>'+v.map(function(x){return'<option>'+esc(x)+'</option>'}).join("");
+    sel.value=cur;
+  });
+}
+function renderCats(all){
+  var m={},unk=0;all.forEach(function(p){if(p.ic==null)unk++;else m[p.ic]=(m[p.ic]||0)+1});
+  var keys=Object.keys(m).sort(function(a,b){return a.localeCompare(b,"en",{numeric:true})}),cur=S.applied.ic||"";
+  function b(v,l,c){return'<button data-v="'+esc(v)+'" class="'+(cur===v?"on":"")+'" aria-pressed="'+(cur===v)+'"><u style="width:'+Math.round(c/Math.max(1,all.length)*100)+'%"></u><span>'+l+'</span><i>'+c+'</i></button>'}
+  $("cats").innerHTML=b("","All",all.length)+keys.map(function(k){return b(k,esc(k),m[k])}).join("")+(unk?b("Unknown","Unknown",unk):"");
+  Array.prototype.forEach.call($("cats").querySelectorAll("button"),function(el){
+    el.onclick=function(){var v=el.getAttribute("data-v");S.applied.ic=v;$("f_ic").value=v;S.view="inv";renderAll()};
+  });
+}
+function renderData(){
+  var all=rows(),list=all.filter(match).sort(cmp);
+  $("thead").innerHTML="<tr>"+COLS.map(function(c){var on=S.sort.k===c.k;
+    return'<th class="'+(c.n?"n":"")+'" aria-sort="'+(on?(S.sort.d>0?"ascending":"descending"):"none")+'"><button data-k="'+c.k+'">'+c.t+(on?(S.sort.d>0?" ▲":" ▼"):"")+'</button></th>'}).join("")+"</tr>";
+  Array.prototype.forEach.call($("thead").querySelectorAll("button"),function(b){
+    b.onclick=function(){var k=b.getAttribute("data-k");S.sort=S.sort.k===k?{k:k,d:-S.sort.d}:{k:k,d:1};renderData()};
+  });
+  var mx=Math.max.apply(null,[1].concat(list.map(function(p){return p.av||0})));
+  $("rows").innerHTML=list.map(function(p){
+    var name=p.ar||p.en,b=p.onApp||"Unknown";
+    return'<tr data-id="'+esc(p.id)+'"><td><button class="lk" dir="auto" data-id="'+esc(p.id)+'">'+(name?esc(name):"Unknown")+'</button>'+
+     '<div class="ids">ID '+esc(p.id)+' · Barcode '+(p.bc!=null?esc(p.bc):'<span class="u">Unknown</span>')+'</div></td>'+
+     '<td><span class="b b-'+b+'">'+b+'</span></td>'+
+     '<td class="n bar"><i style="width:'+(p.av?Math.round(p.av/mx*100):0)+'%"></i><span>'+num(p.av)+(p.wd?'<div class="sm">−'+p.wd+' demo</div>':'')+'</span></td>'+
+     '<td class="n">'+num(p.res)+'</td><td class="n">'+num(p.fp)+'</td><td class="n">'+num(p.ns)+'</td><td class="n">'+num(p.mis)+'</td><td class="n">'+num(p.tl)+'</td></tr>';
+  }).join("");
+  $("count").textContent=all.length?("Showing "+list.length+" of "+all.length+" products"):"";
+  var e=$("empty");
+  if(!all.length){e.hidden=false;e.textContent=S.err?"Inventory could not be loaded: "+S.err:(CONFIG.SOURCE==="live"?"Waiting for the first sync…":"No products to show.")}
+  else if(!list.length){e.hidden=false;e.textContent="No products match your filters"}
+  else e.hidden=true;
+  renderCats(all);renderKpis(list);
+}
+function renderKpis(list){
+  var av=0,hasAv=false,tl=0,hasTl=false,out=0;
+  list.forEach(function(p){if(p.av!=null){av+=p.av;hasAv=true}if(p.tl!=null){tl+=p.tl;hasTl=true}if(p.status==="Out of stock")out++});
+  function k(l,v,c){return'<div class="kpi"><span>'+l+'</span><b class="'+(c||"")+'">'+v+'</b></div>'}
+  $("kpis").innerHTML=k("Products",list.length)+k("Available Stock",hasAv?av.toLocaleString("en-US"):"–")+k("Out of stock",out,"red")+k("Total Liability",hasTl?tl.toLocaleString("en-US"):"–");
+}
+function renderAct(){
+  var items={},cats={};
+  S.ledger.forEach(function(e){items[e.id]=e.name;cats[e.ic==null?"Unknown":e.ic]=1});
+  var ci=$("aItem").value=S.aItem,cc=S.aCat;
+  $("aItem").innerHTML='<option value="">All items</option>'+Object.keys(items).map(function(id){return'<option value="'+esc(id)+'">'+esc(items[id])+' ('+esc(id)+')</option>'}).join("");
+  $("aItem").value=S.aItem;
+  $("aCat").innerHTML='<option value="">All categories</option>'+Object.keys(cats).sort(function(a,b){return a.localeCompare(b,"en",{numeric:true})}).map(function(c){return'<option>'+esc(c)+'</option>'}).join("");
+  $("aCat").value=S.aCat;
+  var list=S.ledger.filter(function(e){return(!S.aItem||e.id===S.aItem)&&(!S.aCat||(e.ic==null?"Unknown":e.ic)===S.aCat)}).slice().reverse();
+  $("aRows").innerHTML=list.map(function(e){
+    return'<tr><td>'+esc(cairo.format(new Date(e.t)))+'</td><td dir="auto"><b>'+esc(e.name)+'</b><div class="ids">ID '+esc(e.id)+'</div></td><td>'+(e.ic==null?'<span class="u">Unknown</span>':esc(e.ic))+
+     '</td><td class="n">'+e.qty+'</td><td>'+esc(e.reason)+(e.note?'<div class="sm">'+esc(e.note)+'</div>':'')+'</td><td class="n">'+e.after+'</td></tr>'}).join("");
+  $("aCount").textContent=S.ledger.length?("Showing "+list.length+" of "+S.ledger.length+" withdrawals"):"";
+  var e=$("aEmpty");e.hidden=list.length>0;
+  e.textContent=S.ledger.length?"No withdrawals match your filters":"No withdrawals recorded yet.";
+}
+function renderBanners(){
+  var h='<div class="ban"><b>Demo only. No changes to Breadfast inventory.</b> '+(CONFIG.SOURCE!=="live"?"Sample data, not connected to Breadfast.":"Withdrawals are recorded in this browser only.")+'</div>';
+  if(!S.store)h+='<div class="ban err">This browser is blocking local storage, so the demo ledger will be lost when you reload.</div>';
+  if(S.err&&S.items.size)h+='<div class="ban err">Last sync failed: '+esc(S.err)+' Showing the last good data'+(S.last?' from '+esc(cairo.format(S.last))+' (Cairo)':'')+'.</div>';
+  $("banners").innerHTML=h;
+}
+function renderHeader(){
+  var st=status();
+  $("clock").textContent=cairo.format(new Date());
+  $("last").textContent=S.last?cairo.format(S.last):"Never";
+  $("status").textContent=st;$("status").className="pill p-"+st;
+  var wait=Math.ceil((S.lastTry+interval()-Date.now())/1000),b=$("refresh");
+  if(CONFIG.SOURCE!=="live"){b.disabled=true;b.textContent="Refresh now";b.title="Not connected to a live source"}
+  else if(S.busy){b.disabled=true;b.textContent="Syncing…"}
+  else if(wait>0){b.disabled=true;b.textContent="Refresh in "+wait+"s"}
+  else{b.disabled=false;b.textContent="Refresh now";b.title=""}
+}
+function renderDrawer(){
+  var d=$("drawer");if(!d.open||!S.sel)return;
+  var r=rowById(S.sel);if(!r){d.close();return}
+  function kv(l,v){return'<dt>'+l+'</dt><dd>'+(v==null||v===""?'<span class="u">Unknown</span>':esc(v))+'</dd>'}
+  function st(l,v,hi){return'<div class="st'+(hi?" hi":"")+'"><span>'+l+'</span><b>'+num(v)+'</b></div>'}
+  var h=S.ledger.filter(function(e){return e.id===r.id}).reverse();
+  d.innerHTML='<div class="dp"><div class="dh"><div><h2 dir="auto">'+esc(r.ar||r.en||"Unknown")+'</h2>'+(r.ar&&r.en?'<div dir="auto" class="sm">'+esc(r.en)+'</div>':'')+
+   '<div class="ids">ID '+esc(r.id)+' · Barcode '+(r.bc!=null?esc(r.bc):"Unknown")+'</div></div><button id="dx" aria-label="Close details">✕</button></div>'+
+   '<dl class="kv">'+kv("Internal Category",r.ic)+kv("Category",r.cat)+kv("Sub-Category",r.sub)+kv("Type",r.type)+kv("Status",r.status)+kv("Product Expiry",r.exp)+kv("On App",r.onApp)+kv("Freeze",r.frozen)+kv("Wrong Batch",r.wrong)+'</dl>'+
+   '<div class="sg">'+st("Available Stock (demo-adjusted)",r.av,1)+st("Official available",r.avOff)+st("Demo withdrawals",r.wd)+st("Reserved",r.res)+st("FP Stock",r.fp)+st("Not Sellable",r.ns)+st("Missing",r.mis)+st("Total Liability",r.tl)+'</div>'+
+   '<button class="pri" id="openWd">Record Withdrawal</button><p class="note">Demo only. No changes to Breadfast inventory.</p>'+
+   '<h3>Withdrawal history</h3>'+(h.length?'<table style="min-width:0"><thead><tr><th>Time (Cairo)</th><th class="n">Qty</th><th>Reason</th><th class="n">Balance after</th></tr></thead><tbody>'+
+   h.map(function(e){return'<tr><td>'+esc(cairo.format(new Date(e.t)))+'</td><td class="n">'+e.qty+'</td><td>'+esc(e.reason)+(e.note?'<div class="sm">'+esc(e.note)+'</div>':'')+'</td><td class="n">'+e.after+'</td></tr>'}).join("")+'</tbody></table>':'<p class="note">No withdrawals recorded for this item.</p>')+'</div>';
+  $("dx").onclick=function(){d.close()};$("openWd").onclick=openWd;
+}
+function renderAll(){
+  var all=rows();
+  fillOptions(all);renderBanners();renderData();renderAct();renderDrawer();renderHeader();
+  $("vInv").hidden=S.view!=="inv";$("vAct").hidden=S.view!=="act";
+  Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.classList.toggle("on",b.getAttribute("data-v")===S.view)});
+}
+
+/* ---------- withdrawal ---------- */
+function wCheck(r){
+  var q=$("wq").value.trim(),why=$("wr").value,msg="",n=null;
+  if(!r)return{ok:false,msg:"This item is no longer available.",n:null};
+  if(r.av==null)msg="Available balance is Unknown, so a withdrawal can't be recorded.";
+  else if(q!==""){
+    if(!/^[1-9]\d*$/.test(q))msg="Enter a positive whole number.";
+    else if(+q>r.av)msg="Quantity exceeds the available balance ("+r.av+").";
+    else n=+q;
+  }
+  return{ok:n!=null&&!!why,msg:msg,n:n};
+}
+function wUpdate(){
+  var r=rowById(S.sel),c=wCheck(r);
+  $("wAv").textContent=r&&r.av!=null?r.av:"Unknown";
+  $("wAfter").textContent=c.n!=null?(r.av-c.n):"–";
+  $("we").textContent=c.msg;$("wok").disabled=!c.ok;
+}
+function openWd(){
+  var r=rowById(S.sel);if(!r)return;
+  $("wName").textContent=r.ar||r.en||"Unknown";
+  $("wq").value="";$("wr").value="";$("wn").value="";
+  wUpdate();$("wd").showModal();$("wq").focus();
+}
+$("wq").addEventListener("input",wUpdate);$("wr").addEventListener("change",wUpdate);
+$("wc").onclick=function(){$("wd").close()};
+$("wf").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var r=rowById(S.sel),c=wCheck(r);
+  if(!c.ok){wUpdate();return}
+  S.ledger.push({t:new Date().toISOString(),id:r.id,name:r.ar||r.en||"Unknown",ic:r.ic,qty:c.n,reason:$("wr").value,note:$("wn").value.trim(),after:r.av-c.n});
+  saveLedger();$("wd").close();renderAll();
+});
+
+/* ---------- events / boot ---------- */
+function openItem(id){S.sel=id;renderDrawer0()}
+function renderDrawer0(){var d=$("drawer");if(!d.open)d.showModal();renderDrawer()}
+$("rows").addEventListener("click",function(ev){var tr=ev.target.closest("tr[data-id]");if(tr)openItem(tr.getAttribute("data-id"))});
+$("drawer").addEventListener("click",function(ev){if(ev.target===this)this.close()});
+Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.onclick=function(){S.view=b.getAttribute("data-v");renderAll()}});
+$("aItem").onchange=function(){S.aItem=this.value;renderAct()};
+$("aCat").onchange=function(){S.aCat=this.value;renderAct()};
+$("reset").onclick=function(){
+  var b=this;
+  if(!S.rc){S.rc=1;b.textContent="Click again to confirm";setTimeout(function(){S.rc=0;b.textContent="Reset demo ledger"},4000);return}
+  S.ledger=[];saveLedger();S.rc=0;S.aItem="";S.aCat="";b.textContent="Reset demo ledger";renderAll();
+};
+$("q").addEventListener("input",function(){S.q=this.value;renderData()});
+$("qop").onchange=function(){S.qop=this.value;renderData()};
+$("qn").addEventListener("input",function(){var v=this.value.trim();S.qn=/^\d+$/.test(v)?+v:null;this.setAttribute("aria-invalid",String(v!==""&&S.qn==null));renderData()});
+if(window.matchMedia&&matchMedia("(max-width:820px)").matches)$("fp").open=false;
+$("refresh").onclick=sync;
+buildFilters();
+if(CONFIG.SOURCE==="live")sync();else DEMO.forEach(function(p){S.items.set(String(p.id),norm(p))});
+renderAll();
+setInterval(function(){renderHeader();if(CONFIG.SOURCE==="live"&&!S.busy&&Date.now()-S.lastTry>=interval())sync()},1000);
+window.addEventListener("online",function(){S.lastTry=0});
+</script>
+</body>
+</html>
